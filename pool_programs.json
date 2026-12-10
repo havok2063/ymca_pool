@@ -1,0 +1,47 @@
+{
+  "_comment": [
+    "Programs that use the lap pool but are NOT published in the GroupExPro feed.",
+    "These do not reserve lanes by themselves: ymca_fetch.py computes reserved lanes as",
+    "(total lanes - lanes listed in the feed) during open hours, and only uses these entries",
+    "to label that reserved space. 'lanes' is a hint used to split reserved space between",
+    "overlapping programs; programs are filled in list order. Leftover space is labeled 'Reserved'.",
+    "Update from the posted pool schedule when it changes."
+  ],
+  "source": "Posted lap pool schedule - The Orokawa Y in Towson",
+  "effective": {"start": "2026-10-26", "end": "2026-12-12"},
+  "lanes_total": 6,
+  "programs": [
+    {
+      "title": "Swim Lessons",
+      "kind": "lessons",
+      "schedule": {
+        "Sunday":    [{"start": "09:00", "end": "14:30", "lanes": 1}, {"start": "11:00", "end": "11:45", "lanes": 1}],
+        "Monday":    [{"start": "13:30", "end": "20:30", "lanes": 1}, {"start": "17:45", "end": "20:00", "lanes": 1}],
+        "Tuesday":   [{"start": "16:00", "end": "20:30", "lanes": 1}, {"start": "17:30", "end": "19:30", "lanes": 1}],
+        "Wednesday": [{"start": "16:00", "end": "20:30", "lanes": 1}],
+        "Thursday":  [{"start": "17:30", "end": "20:30", "lanes": 1}, {"start": "17:45", "end": "19:00", "lanes": 1}],
+        "Saturday":  [{"start": "09:00", "end": "15:00", "lanes": 1}]
+      }
+    },
+    {
+      "title": "Masters Swim",
+      "kind": "masters",
+      "schedule": {
+        "Sunday": [{"start": "07:00", "end": "08:00", "lanes": 1}],
+        "Friday": [{"start": "07:00", "end": "08:00", "lanes": 1}]
+      }
+    },
+    {
+      "title": "Swim Team",
+      "kind": "swim_team",
+      "schedule": {
+        "Sunday":    [{"start": "08:15", "end": "10:45", "lanes": 4}],
+        "Monday":    [{"start": "16:30", "end": "18:00", "lanes": 3}, {"start": "18:00", "end": "21:00", "lanes": 3}],
+        "Tuesday":   [{"start": "16:30", "end": "19:00", "lanes": 3}, {"start": "19:00", "end": "21:00", "lanes": 2}],
+        "Wednesday": [{"start": "16:30", "end": "18:00", "lanes": 3}, {"start": "18:00", "end": "21:00", "lanes": 3}],
+        "Thursday":  [{"start": "16:30", "end": "19:00", "lanes": 3}, {"start": "19:00", "end": "21:00", "lanes": 2}],
+        "Friday":    [{"start": "16:30", "end": "19:00", "lanes": 3}, {"start": "19:00", "end": "21:00", "lanes": 2}]
+      }
+    }
+  ]
+}

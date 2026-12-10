@@ -1,20 +1,20 @@
-
 import argparse
 import json
 import os
+
 import paho.mqtt.publish as publish
 
-from ymca_status import get_status
+from ymca_status import get_status, path
 
 MQTT_HOST = os.environ.get("MQTT_HOST", "homeassistant.local")
-MQTT_PORT =  int(os.environ.get("MQTT_PORT", 1883))
+MQTT_PORT = int(os.environ.get("MQTT_PORT", 1883))
 MQTT_TOPIC = "ymca/pool/status"
 MQTT_DISCOVERY_TOPIC = "homeassistant/device/ymca_pool/config"
 
 
 def read_status():
     """Read the status JSON"""
-    with open("status.json", encoding="utf-8", mode="r") as f:
+    with open(path / "status.json", encoding="utf-8", mode="r") as f:
         data = json.load(f)
         return data
 
@@ -29,10 +29,12 @@ def publish_status():
         hostname=MQTT_HOST,
         port=MQTT_PORT,
         retain=True,
-        auth={"username": os.environ.get("MQTT_USER"),
-            "password": os.environ.get("MQTT_PASS")
-            },
+        auth={
+            "username": os.environ.get("MQTT_USER"),
+            "password": os.environ.get("MQTT_PASS"),
+        },
     )
+
 
 def publish_discovery():
     """Publish the device discovery info to HA using MQTT"""
@@ -141,11 +143,20 @@ def publish_discovery():
         },
     )
 
+
 def main() -> None:
     "main"
     parser = argparse.ArgumentParser(description="Publish the YMCA status to HA.")
-    parser.add_argument("-s", "--status", action='store_true', default=False, help="Publish the status")
-    parser.add_argument("-d", "--device", action='store_true', default=False, help="Publish the device info")
+    parser.add_argument(
+        "-s", "--status", action="store_true", default=False, help="Publish the status"
+    )
+    parser.add_argument(
+        "-d",
+        "--device",
+        action="store_true",
+        default=False,
+        help="Publish the device info",
+    )
     args = parser.parse_args()
 
     if args.status:
@@ -156,7 +167,6 @@ def main() -> None:
     elif args.device:
         # publish the discovery device info
         publish_discovery()
-
 
 
 if __name__ == "__main__":

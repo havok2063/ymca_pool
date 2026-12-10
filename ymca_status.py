@@ -4,70 +4,74 @@ from datetime import datetime
 
 path = pathlib.Path(__file__).parent
 
+
 def read_json():
-    """read the lap pool events json file"""
+    """read the lap pool schedule json file"""
     with open(path / "lap_pool_week.json", encoding="utf-8") as f:
         return json.load(f)
 
 
-def build_status(events: list):
-    """Create a current status dict from the list of pool events"""
-    local_tz = datetime.now().astimezone().tzinfo
-    now = datetime.now().astimezone()
+def lane_label(lanes: int) -> str:
+    return f"Lap Swim ({lanes} lane{'' if lanes == 1 else 's'})"
 
-    current = None
-    next_event = None
-    active_events = []
 
-    lap_lanes_in_use = 0
-    non_lap_lanes_in_use = 0
+def build_status(data, now: datetime | None = None):
+    """Create a current status dict from the lane-layout blocks."""
+    blocks = data.get("blocks", []) if isinstance(data, dict) else data
+    total = data.get("lanes_total", 6) if isinstance(data, dict) else 6
+    now = (now or datetime.now()).astimezone()
+    local_tz = now.tzinfo
 
-    def is_lap_swim(event):
-        return "Lap Swim" in event.get("title", "")
-
-    def parse_local_iso(value: str) -> datetime:
+    def parse(value: str) -> datetime:
         parsed = datetime.fromisoformat(value)
-        if parsed.tzinfo is None:
-            return parsed.replace(tzinfo=local_tz)
-        return parsed.astimezone(local_tz)
+        return (
+            parsed.replace(tzinfo=local_tz)
+            if parsed.tzinfo is None
+            else parsed.astimezone(local_tz)
+        )
 
-    def format_timestamp(value: datetime) -> str:
-        return value.astimezone(local_tz).isoformat(timespec="seconds")
+    spans = [(parse(b["start"]), parse(b["end"]), b) for b in blocks]
 
-    for e in sorted(events, key=lambda x: x["start"]):
-        start = parse_local_iso(e["start"])
-        end = parse_local_iso(e["end"])
-        is_active = start <= now <= end
-        lanes = e.get("lanes") or 0
+    def active_at(t: datetime) -> list[dict]:
+        return [b for s, e, b in spans if s <= t < e]
 
-        if is_active:
-            active_events.append(e["title"])
+    def lap_lanes(active: list[dict]) -> int:
+        return min(
+            total,
+            sum(
+                b.get("lanes") or 0
+                for b in active
+                if b.get("kind") == "lap" and not b.get("canceled")
+            ),
+        )
 
-            if is_lap_swim(e):
-                lap_lanes_in_use += lanes
-                if current is None:
-                    current = e
-            else:
-                non_lap_lanes_in_use += lanes
+    def describe(active: list[dict]) -> str:
+        if not active:
+            return "Closed"
+        lanes = lap_lanes(active)
+        return lane_label(lanes) if lanes else "No Lap Swim"
 
-        if start > now and next_event is None and is_lap_swim(e):
-            next_event = e
+    active = active_at(now)
+    lanes_free = lap_lanes(active)
+    current = describe(active)
 
-    lanes_free = min(lap_lanes_in_use, 6)
-    lanes_used = min(non_lap_lanes_in_use, 6)
-
-    if current and current.get("title", "").startswith("CANCELED:"):
-        lanes_free = 0
-        lanes_used = 6
+    next_desc, next_time = "None", None
+    for t in sorted({s for s, _, _ in spans} | {e for _, e, _ in spans}):
+        if t <= now:
+            continue
+        candidate = describe(active_at(t))
+        if candidate != current:
+            next_desc, next_time = candidate, t
+            break
 
     return {
-        "current_time": format_timestamp(now),
-        "now": current.get("raw_title", current["title"]) if current else "None",
-        "next": next_event.get("raw_title", next_event["title"]) if next_event else "None",
-        "next_time": format_timestamp(parse_local_iso(next_event["start"])) if next_event else None,
-        "lanes_used": lanes_used,
+        "current_time": now.isoformat(timespec="seconds"),
+        "now": current,
+        "next": next_desc,
+        "next_time": next_time.isoformat(timespec="seconds") if next_time else None,
+        "lanes_used": (total - lanes_free) if active else 0,
         "lanes_free": lanes_free,
-        "active_events": active_events,
+        "active_events": list(dict.fromkeys(b["title"] for b in active)),
     }
 
 
@@ -78,11 +82,11 @@ def write_status(status: dict):
 
 
 def get_status():
-    """Get the status json file"""
-    data = read_json()
-    status = build_status(data)
+    """Build and write the status json file"""
+    status = build_status(read_json())
     write_status(status)
+    return status
 
 
 if __name__ == "__main__":
-    get_status()
+    print(json.dumps(get_status(), indent=2))
